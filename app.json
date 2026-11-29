@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Kavach",
+    "slug": "kavach-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "kavach",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.kavach.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.kavach.mobile",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sharing"
+    ]
+  }
+}
