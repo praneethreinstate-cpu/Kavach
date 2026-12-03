@@ -17,21 +17,23 @@ import { StatusBar } from "expo-status-bar";
 
 import {
   Menu,
+  Crown,
+  Settings,
   Bell,
   LockKeyhole,
-  LayoutDashboard,
+  House,
+  CreditCard,
+  UserRound,
+  ChevronRight,
   File,
   FileText,
   FileImage,
   Folder,
   FolderPlus,
-  HardDrive,
   KeyRound,
-  Settings,
   LogOut,
   ShieldCheck,
   UploadCloud,
-  Plus,
   Search,
   Eye,
   Trash2,
@@ -45,6 +47,7 @@ import * as Sharing from "expo-sharing";
 
 import { COLORS } from "../constants/colors";
 import FilePreview from "../components/FilePreview";
+import { useVault } from "../context/VaultContext";
 
 // File type
 
@@ -112,6 +115,9 @@ function formatSize(bytes: number) {
 }
 
 export default function Dashboard() {
+  const { recentlyViewed, resetSession, profile, plan } = useVault();
+  const PlanIcon = plan === "Free" ? UserRound : plan === "Pro" ? ShieldCheck : Crown;
+
   const [files, setFiles] =
     useState<VaultFile[]>(sampleFiles);
 
@@ -136,13 +142,6 @@ export default function Dashboard() {
 
   const [previewFile, setPreviewFile] =
     useState<VaultFile | null>(null);
-
-  // Calculate total file size
-
-  const totalSize = files.reduce(
-    (sum, file) => sum + file.size,
-    0
-  );
 
   // Filter files
 
@@ -321,57 +320,26 @@ export default function Dashboard() {
   };
 
   const navigation = [
-    {
-      label: "Overview",
-      icon: LayoutDashboard,
-    },
-    {
-      label: "My Files",
-      icon: File,
-    },
-    {
-      label: "Folders",
-      icon: Folder,
-    },
-    {
-      label: "Password Vault",
-      icon: KeyRound,
-    },
-    {
-      label: "Recent",
-      icon: HardDrive,
-    },
+    { label: "Home", icon: House },
+    { label: "Password Vault", icon: KeyRound },
+    { label: "Cards", icon: CreditCard },
+    { label: "Profile", icon: UserRound },
+    { label: "Plans", icon: Crown },
+    { label: "Settings", icon: Settings },
   ] as const;
 
   const handleNavigation = (label: string) => {
-  setMenuOpen(false);
-  setSearch("");
-
-  if (label === "Password Vault") {
-    router.push("/password-vault");
-    return;
-  }
-
-  setActiveView(label as ActiveView);
-};
-
-  const stats = [
-    {
-      title: "Total Files",
-      value: String(files.length),
-      icon: File,
-    },
-    {
-      title: "Folders",
-      value: String(folders.length),
-      icon: Folder,
-    },
-    {
-      title: "Session size",
-      value: formatSize(totalSize),
-      icon: HardDrive,
-    },
-  ];
+    setMenuOpen(false);
+    setSearch("");
+    switch (label) {
+      case "Home": setActiveView("Overview"); break;
+      case "Password Vault": router.push("/password-vault"); break;
+      case "Cards": router.push("/cards"); break;
+      case "Profile": router.push("/profile"); break;
+      case "Plans": router.push("/plans"); break;
+      case "Settings": router.push("/settings"); break;
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -398,7 +366,7 @@ export default function Dashboard() {
           </Text>
 
           <Text style={styles.currentPage}>
-            / {activeView}
+            / {activeView === "Overview" ? "Home" : activeView}
           </Text>
         </View>
 
@@ -418,11 +386,6 @@ export default function Dashboard() {
             />
           </Pressable>
 
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              K
-            </Text>
-          </View>
         </View>
       </View>
 
@@ -449,22 +412,24 @@ export default function Dashboard() {
           A little space for everything that matters.
         </Text>
 
-        {/* Upload button */}
-
-        <Pressable
-          style={styles.uploadButton}
-          onPress={handleUpload}
-          accessibilityRole="button"
-        >
-          <UploadCloud
-            size={19}
-            color={COLORS.buttonText}
-          />
-
-          <Text style={styles.uploadText}>
-            Upload Files
-          </Text>
-        </Pressable>
+        {/* Upload files remains available inside folders. */}
+        {activeView !== "Overview" && (
+          <Pressable
+            style={styles.uploadButton}
+            onPress={handleUpload}
+            accessibilityRole="button"
+          >
+            <UploadCloud
+              size={19}
+              color={COLORS.buttonText}
+            />
+  
+            <Text style={styles.uploadText}>
+              Upload Files
+            </Text>
+          </Pressable>
+  
+        )}
 
         {notice !== "" && (
           <View style={styles.notice}>
@@ -486,95 +451,37 @@ export default function Dashboard() {
         )}
 
         {activeView === "Overview" && (
-          <>
-            {/* Welcome banner */}
-
-            <View style={styles.hero}>
-              <View style={styles.heroOverline}>
-                <LockKeyhole
-                  size={15}
-                  color="#d8c394"
-                />
-
-                <Text style={styles.heroLabel}>
-                  YOUR SPACE, YOUR RULES
-                </Text>
-              </View>
-
-              <Text style={styles.heroTitle}>
-                Keep what matters.
-              </Text>
-
-              <Text style={styles.heroGold}>
-                Leave the noise behind.
-              </Text>
-
-              <Text style={styles.heroDescription}>
-                Organize your important files in one
-                beautiful, private workspace.
-              </Text>
-
-              <Pressable
-                style={styles.heroButton}
-                onPress={handleUpload}
-                accessibilityRole="button"
-              >
-                <Text style={styles.heroButtonText}>
-                  Add your first file
-                </Text>
-
-                <Plus
-                  size={16}
-                  color={COLORS.primary}
-                />
+          <View style={styles.section}>
+            <Text style={styles.eyebrow}>RECENT ACTIVITY</Text>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { flex: 1 }]}>Recently viewed passwords</Text>
+              <Pressable style={styles.textAction} onPress={() => router.push("/password-vault")} accessibilityRole="button">
+                <Text style={styles.actionText}>View all</Text>
               </Pressable>
-
-              <View
-                style={styles.heroDecoration}
-                pointerEvents="none"
-              >
-                <View style={styles.heroRing}>
-                  <LockKeyhole
-                    size={30}
-                    color={COLORS.gold}
-                    strokeWidth={1}
-                  />
-                </View>
+            </View>
+            {recentlyViewed.length === 0 ? (
+              <View style={styles.fileCard}>
+                <Text style={styles.subtitle}>No recently viewed passwords. Reveal a demo password in Password Vault to see it here.</Text>
               </View>
-            </View>
-
-            {/* Statistics */}
-
-            <View style={styles.statsRow}>
-              {stats.map(
-                ({ title, value, icon: Icon }) => (
-                  <View
-                    key={title}
-                    style={styles.statCard}
-                  >
-                    <Icon
-                      size={18}
-                      color={COLORS.gold}
-                    />
-
-                    <Text style={styles.statLabel}>
-                      {title}
-                    </Text>
-
-                    <Text style={styles.statValue}>
-                      {value}
-                    </Text>
+            ) : recentlyViewed.slice(0, 5).map((entry) => (
+              <Pressable key={entry.id} style={styles.fileCard} onPress={() => router.push("/password-vault")} accessibilityRole="button" accessibilityLabel={`Open Password Vault for ${entry.website}`}>
+                <View style={styles.fileTop}>
+                  <View style={styles.fileIcon}><KeyRound size={22} color={COLORS.gold} /></View>
+                  <View style={styles.fileInfo}>
+                    <Text style={styles.fileName}>{entry.website}</Text>
+                    <Text style={styles.fileDetails}>{entry.username}</Text>
+                    <Text style={styles.fileDetails}>••••••••••</Text>
                   </View>
-                )
-              )}
-            </View>
-          </>
+                  <ChevronRight size={18} color={COLORS.gold} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
         )}
 
-        {/* Folder cards */}
+        {/* Folder cards — hidden on Home */}
 
-        {(activeView === "Overview" ||
-          activeView === "My Files") && (
+        {activeView === "My Files" && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <View>
@@ -641,162 +548,165 @@ export default function Dashboard() {
           </View>
         )}
 
-        {/* File list */}
+        {/* File list and file-specific footer — hidden on Home */}
+        {activeView !== "Overview" && (
+          <>
+            <View style={styles.section}>
+              <Text style={styles.eyebrow}>
+                YOUR COLLECTION
+              </Text>
 
-        <View style={styles.section}>
-          <Text style={styles.eyebrow}>
-            YOUR COLLECTION
-          </Text>
+              <Text style={styles.sectionTitle}>
+                {activeView === "Folders"
+                  ? `Files in ${selectedFolder}`
+                  : activeView === "My Files"
+                  ? "All files"
+                  : "Recent files"}
+              </Text>
 
-          <Text style={styles.sectionTitle}>
-            {activeView === "Folders"
-              ? `Files in ${selectedFolder}`
-              : activeView === "My Files"
-              ? "All files"
-              : "Recent files"}
-          </Text>
+              {/* Search */}
 
-          {/* Search */}
+              <View style={styles.searchContainer}>
+                <Search
+                  size={18}
+                  color={COLORS.muted}
+                />
 
-          <View style={styles.searchContainer}>
-            <Search
-              size={18}
-              color={COLORS.muted}
-            />
-
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search files..."
-              placeholderTextColor={COLORS.muted}
-              value={search}
-              onChangeText={setSearch}
-              accessibilityLabel="Search files"
-            />
-          </View>
-
-          {filteredFiles.map((file) => {
-            const Icon = file.type.startsWith(
-              "image/"
-            )
-              ? FileImage
-              : file.type.includes("pdf") ||
-                file.type.startsWith("text/")
-              ? FileText
-              : File;
-
-            return (
-              <View
-                key={file.id}
-                style={styles.fileCard}
-              >
-                <View style={styles.fileTop}>
-                  <View style={styles.fileIcon}>
-                    <Icon
-                      size={23}
-                      color={COLORS.gold}
-                    />
-                  </View>
-
-                  <View style={styles.fileInfo}>
-                    <Text
-                      style={styles.fileName}
-                      numberOfLines={1}
-                    >
-                      {file.name}
-                    </Text>
-
-                    <Text style={styles.fileDetails}>
-                      {file.folder} ·{" "}
-                      {formatSize(file.size)}
-                    </Text>
-
-                    <Text style={styles.fileDate}>
-                      {file.date}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.fileActions}>
-                  <Pressable
-                    style={styles.fileAction}
-                    onPress={() =>
-                      handlePreview(file)
-                    }
-                    accessibilityLabel={
-                      `Preview ${file.name}`
-                    }
-                  >
-                    <Eye
-                      size={18}
-                      color={COLORS.primary}
-                    />
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.fileAction}
-                    onPress={() =>
-                      handleDownload(file)
-                    }
-                    accessibilityLabel={
-                      `Export ${file.name}`
-                    }
-                  >
-                    <ArrowDownToLine
-                      size={18}
-                      color={COLORS.primary}
-                    />
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.fileAction}
-                    onPress={() =>
-                      handleDelete(file.id)
-                    }
-                    accessibilityLabel={
-                      `Remove ${file.name}`
-                    }
-                  >
-                    <Trash2
-                      size={18}
-                      color="#a35b4f"
-                    />
-                  </Pressable>
-                </View>
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search files..."
+                  placeholderTextColor={COLORS.muted}
+                  value={search}
+                  onChangeText={setSearch}
+                  accessibilityLabel="Search files"
+                />
               </View>
-            );
-          })}
 
-          {filteredFiles.length === 0 && (
-            <View style={styles.empty}>
-              <Folder
-                size={32}
+              {filteredFiles.map((file) => {
+                const Icon = file.type.startsWith(
+                  "image/"
+                )
+                  ? FileImage
+                  : file.type.includes("pdf") ||
+                    file.type.startsWith("text/")
+                  ? FileText
+                  : File;
+
+                return (
+                  <View
+                    key={file.id}
+                    style={styles.fileCard}
+                  >
+                    <View style={styles.fileTop}>
+                      <View style={styles.fileIcon}>
+                        <Icon
+                          size={23}
+                          color={COLORS.gold}
+                        />
+                      </View>
+
+                      <View style={styles.fileInfo}>
+                        <Text
+                          style={styles.fileName}
+                          numberOfLines={1}
+                        >
+                          {file.name}
+                        </Text>
+
+                        <Text style={styles.fileDetails}>
+                          {file.folder} ·{" "}
+                          {formatSize(file.size)}
+                        </Text>
+
+                        <Text style={styles.fileDate}>
+                          {file.date}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.fileActions}>
+                      <Pressable
+                        style={styles.fileAction}
+                        onPress={() =>
+                          handlePreview(file)
+                        }
+                        accessibilityLabel={
+                          `Preview ${file.name}`
+                        }
+                      >
+                        <Eye
+                          size={18}
+                          color={COLORS.primary}
+                        />
+                      </Pressable>
+
+                      <Pressable
+                        style={styles.fileAction}
+                        onPress={() =>
+                          handleDownload(file)
+                        }
+                        accessibilityLabel={
+                          `Export ${file.name}`
+                        }
+                      >
+                        <ArrowDownToLine
+                          size={18}
+                          color={COLORS.primary}
+                        />
+                      </Pressable>
+
+                      <Pressable
+                        style={styles.fileAction}
+                        onPress={() =>
+                          handleDelete(file.id)
+                        }
+                        accessibilityLabel={
+                          `Remove ${file.name}`
+                        }
+                      >
+                        <Trash2
+                          size={18}
+                          color="#a35b4f"
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+
+              {filteredFiles.length === 0 && (
+                <View style={styles.empty}>
+                  <Folder
+                    size={32}
+                    color={COLORS.gold}
+                  />
+
+                  <Text style={styles.emptyTitle}>
+                    No files found
+                  </Text>
+
+                  <Text style={styles.subtitle}>
+                    Upload a file or try a different search.
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Footer */}
+
+            <View style={styles.footer}>
+              <ShieldCheck
+                size={18}
                 color={COLORS.gold}
               />
 
-              <Text style={styles.emptyTitle}>
-                No files found
-              </Text>
-
-              <Text style={styles.subtitle}>
-                Upload a file or try a different search.
+              <Text style={styles.footerText}>
+                Frontend demo — your files are not
+                encrypted or permanently stored.
               </Text>
             </View>
-          )}
-        </View>
-
-        {/* Footer */}
-
-        <View style={styles.footer}>
-          <ShieldCheck
-            size={18}
-            color={COLORS.gold}
-          />
-
-          <Text style={styles.footerText}>
-            Frontend demo — your files are not
-            encrypted or permanently stored.
-          </Text>
-        </View>
+          </>
+        )}
       </ScrollView>
 
       {/* Mobile drawer menu */}
@@ -840,6 +750,20 @@ export default function Dashboard() {
                 </Pressable>
               </View>
 
+              <Pressable
+                style={styles.planIndicator}
+                onPress={() => handleNavigation("Plans")}
+                accessibilityRole="button"
+                accessibilityLabel="Manage current plan"
+              >
+                <PlanIcon size={25} color={COLORS.gold} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.planUserName}>{profile.name}</Text>
+                  <Text style={styles.planName}>{plan} Plan</Text>
+                </View>
+                <ChevronRight size={17} color={COLORS.gold} />
+              </Pressable>
+
               <Text style={styles.drawerLabel}>
                 YOUR WORKSPACE
               </Text>
@@ -850,7 +774,7 @@ export default function Dashboard() {
                     key={label}
                     style={[
                       styles.navItem,
-                      activeView === label &&
+                      label === "Home" && activeView === "Overview" &&
                         styles.activeNav,
                     ]}
                     onPress={() =>
@@ -861,7 +785,7 @@ export default function Dashboard() {
                     <Icon
                       size={19}
                       color={
-                        activeView === label
+                        label === "Home" && activeView === "Overview"
                           ? COLORS.buttonText
                           : COLORS.primary
                       }
@@ -870,7 +794,7 @@ export default function Dashboard() {
                     <Text
                       style={[
                         styles.navText,
-                        activeView === label &&
+                        label === "Home" && activeView === "Overview" &&
                           styles.activeNavText,
                       ]}
                     >
@@ -882,81 +806,17 @@ export default function Dashboard() {
 
               <View style={styles.drawerDivider} />
 
-              <View style={styles.sectionHeader}>
-                <Text style={styles.drawerLabel}>
-                  MY FOLDERS
-                </Text>
-
-                <Pressable
-                  onPress={() => {
-                    setMenuOpen(false);
-                    setFolderModal(true);
-                  }}
-                  accessibilityLabel="New folder"
-                >
-                  <Plus
-                    size={18}
-                    color={COLORS.gold}
-                  />
-                </Pressable>
-              </View>
-
-              {folders.map((folder) => (
-                <Pressable
-                  key={folder}
-                  style={styles.navItem}
-                  onPress={() => openFolder(folder)}
-                >
-                  <Folder
-                    size={17}
-                    color={COLORS.gold}
-                  />
-
-                  <Text style={styles.navText}>
-                    {folder}
-                  </Text>
-                </Pressable>
-              ))}
-
-              <View style={styles.securityCard}>
-                <ShieldCheck
-                  size={24}
-                  color={COLORS.gold}
-                />
-
-                <Text style={styles.securityTitle}>
-                  Security first.
-                </Text>
-
-                <Text style={styles.securityText}>
-                  Encryption and secure vault access
-                  will be connected in a later stage.
-                </Text>
-              </View>
-
               <Pressable
                 style={styles.navItem}
                 onPress={() => {
                   setMenuOpen(false);
-
-                    router.push("/settings");
-                }}
-              >
-                <Settings
-                  size={19}
-                  color={COLORS.primary}
-                />
-
-                <Text style={styles.navText}>
-                  Settings
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={styles.navItem}
-                onPress={() => {
-                  setMenuOpen(false);
-                  router.replace("/login");
+                  Alert.alert("Logout", "Are you sure you want to log out?", [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Logout", style: "destructive", onPress: () => {
+                      resetSession();
+                      router.replace("/login");
+                    } },
+                  ]);
                 }}
               >
                 <LogOut
@@ -965,7 +825,7 @@ export default function Dashboard() {
                 />
 
                 <Text style={styles.navText}>
-                  Back to login
+                  Logout
                 </Text>
               </Pressable>
             </ScrollView>
@@ -1077,20 +937,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
-  avatar: {
-    width: 33,
-    height: 33,
-    borderRadius: 17,
-    backgroundColor: "#e5ddcb",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  avatarText: {
-    fontFamily: "DMSans_700Bold",
-    color: COLORS.primary,
-    fontSize: 14,
-  },
 
   content: {
     padding: 18,
@@ -1151,120 +997,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: "DMSans_400Regular",
     fontSize: 11,
-    color: COLORS.primary,
-  },
-
-  hero: {
-    marginTop: 20,
-    borderRadius: 13,
-    padding: 20,
-    backgroundColor: COLORS.secondary,
-    overflow: "hidden",
-  },
-
-  heroOverline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    marginBottom: 13,
-  },
-
-  heroLabel: {
-    fontFamily: "DMSans_700Bold",
-    fontSize: 9,
-    letterSpacing: 1.2,
-    color: "#d8c394",
-  },
-
-  heroTitle: {
-    fontFamily: "PlayfairDisplay_400Regular",
-    fontSize: 25,
-    color: COLORS.background,
-    lineHeight: 34,
-  },
-
-  heroGold: {
-    fontFamily: "PlayfairDisplay_400Regular",
-    fontSize: 21,
-    color: "#d8c394",
-    lineHeight: 30,
-  },
-
-  heroDescription: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 12,
-    color: "#ded8ca",
-    lineHeight: 19,
-    marginTop: 12,
-    maxWidth: "85%",
-  },
-
-  heroButton: {
-    alignSelf: "flex-start",
-    minHeight: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    backgroundColor: COLORS.background,
-    marginTop: 16,
-  },
-
-  heroButtonText: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 11,
-    color: COLORS.primary,
-  },
-
-  heroDecoration: {
-    position: "absolute",
-    bottom: -15,
-    right: -15,
-    width: 106,
-    height: 106,
-    borderRadius: 53,
-    borderWidth: 1,
-    borderColor: "#ad8c4560",
-    alignItems: "center",
-    justifyContent: "center",
-    opacity: 0.65,
-  },
-
-  heroRing: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 1,
-    borderColor: "#ad8c4580",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  statsRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 16,
-  },
-
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 9,
-    padding: 10,
-    gap: 7,
-  },
-
-  statLabel: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 10,
-    color: COLORS.muted,
-  },
-
-  statValue: {
-    fontFamily: "PlayfairDisplay_600SemiBold",
-    fontSize: 21,
     color: COLORS.primary,
   },
 
@@ -1480,6 +1212,26 @@ const styles = StyleSheet.create({
     color: COLORS.gold,
   },
 
+  planIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#e8e3d6",
+    borderRadius: 9,
+    padding: 13,
+    gap: 10,
+    marginBottom: 24,
+  },
+  planUserName: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 14,
+    color: COLORS.primary,
+  },
+  planName: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: 4,
+  },
   drawerLabel: {
     fontFamily: "DMSans_700Bold",
     fontSize: 10,

@@ -1,4 +1,4 @@
-
+import { VaultProvider } from "../context/VaultContext";
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
 import { ActivityIndicator, View } from "react-native";
@@ -50,13 +50,15 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: {
-          backgroundColor: COLORS.background,
-        },
-      }}
-    />
+    <VaultProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {
+            backgroundColor: COLORS.background,
+          },
+        }}
+      />
+    </VaultProvider>
   );
 }
