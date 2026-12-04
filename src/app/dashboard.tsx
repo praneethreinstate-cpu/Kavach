@@ -19,10 +19,12 @@ import {
   Menu,
   Crown,
   Settings,
+  CircleHelp,
   Bell,
   LockKeyhole,
   House,
   CreditCard,
+  Landmark,
   UserRound,
   ChevronRight,
   File,
@@ -115,7 +117,7 @@ function formatSize(bytes: number) {
 }
 
 export default function Dashboard() {
-  const { recentlyViewed, resetSession, profile, plan } = useVault();
+  const { recentlyViewed, resetSession, profile, plan, documents, bankAccounts } = useVault();
   const PlanIcon = plan === "Free" ? UserRound : plan === "Pro" ? ShieldCheck : Crown;
 
   const [files, setFiles] =
@@ -322,10 +324,13 @@ export default function Dashboard() {
   const navigation = [
     { label: "Home", icon: House },
     { label: "Password Vault", icon: KeyRound },
+    { label: "Documents Vault", icon: FileText },
     { label: "Cards", icon: CreditCard },
+    { label: "Bank Accounts", icon: Landmark },
     { label: "Profile", icon: UserRound },
     { label: "Plans", icon: Crown },
     { label: "Settings", icon: Settings },
+    { label: "Help & Support", icon: CircleHelp },
   ] as const;
 
   const handleNavigation = (label: string) => {
@@ -334,10 +339,13 @@ export default function Dashboard() {
     switch (label) {
       case "Home": setActiveView("Overview"); break;
       case "Password Vault": router.push("/password-vault"); break;
+      case "Documents Vault": router.push("/files"); break;
       case "Cards": router.push("/cards"); break;
+      case "Bank Accounts": router.push("/bank-accounts"); break;
       case "Profile": router.push("/profile"); break;
       case "Plans": router.push("/plans"); break;
       case "Settings": router.push("/settings"); break;
+      case "Help & Support": router.push("/help"); break;
     }
   };
 
@@ -452,6 +460,45 @@ export default function Dashboard() {
 
         {activeView === "Overview" && (
           <View style={styles.section}>
+            <Text style={styles.eyebrow}>YOUR DOCUMENTS</Text>
+            <Pressable
+              style={styles.fileCard}
+              onPress={() => router.push("/files")}
+              accessibilityRole="button"
+              accessibilityLabel="Open Documents Vault"
+            >
+              <View style={styles.fileTop}>
+                <View style={styles.fileIcon}>
+                  <FileText size={22} color={COLORS.gold} />
+                </View>
+                <View style={styles.fileInfo}>
+                  <Text style={styles.fileName}>Documents Vault</Text>
+                  <Text style={styles.fileDetails}>
+                    {documents.length} {documents.length === 1 ? "document" : "documents"}
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={COLORS.gold} />
+              </View>
+            </Pressable>
+            <Pressable
+              style={styles.uploadButton}
+              onPress={() => router.push({ pathname: "/files", params: { add: "1" } })}
+              accessibilityRole="button"
+            >
+              <UploadCloud size={19} color={COLORS.buttonText} />
+              <Text style={styles.uploadText}>Add Document</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {activeView === "Overview" && (
+          <View style={styles.section}>
+            <Text style={styles.eyebrow}>BANK ACCOUNTS</Text>
+            <Pressable style={styles.fileCard} onPress={() => router.push("/bank-accounts")}>
+              <Landmark size={24} color={COLORS.gold} />
+              <Text style={{ flex: 1, color: COLORS.primary, fontFamily: "DMSans_600SemiBold" }}>{bankAccounts.length} {bankAccounts.length === 1 ? "account" : "accounts"}</Text>
+              <ChevronRight size={20} color={COLORS.gold} />
+            </Pressable>
             <Text style={styles.eyebrow}>RECENT ACTIVITY</Text>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { flex: 1 }]}>Recently viewed passwords</Text>
